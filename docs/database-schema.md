@@ -335,10 +335,10 @@ The schema is managed with migrations in `db/migrations/`:
 
 ```bash
 # Apply all migrations
-vendor/bin/migrate up mysql://user:pass@localhost/dbname -path=vendor/byjg/wallets/db
+vendor/bin/migrate up -c mysql://user:pass@localhost/dbname -p vendor/byjg/wallets/db
 
-# Rollback last migration
-vendor/bin/migrate down mysql://user:pass@localhost/dbname -path=vendor/byjg/wallets/db
+# Migrate down to version 3
+vendor/bin/migrate down -c mysql://user:pass@localhost/dbname -p vendor/byjg/wallets/db --version 3
 ```
 
 See [ByJG Migration documentation](https://opensource.byjg.com/docs/php/migration) for details.

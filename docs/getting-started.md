@@ -18,11 +18,15 @@ This library requires a MySQL database. The schema is `db/base.sql` plus the mig
 `db/migrations/up` (check constraints, ledger immutability trigger, checksum v2 columns and
 the outbox table). `base.sql` alone is not enough: apply the migrations too.
 
-The simplest way is [ByJG Migration](https://opensource.byjg.com/docs/php/migration), which runs both:
+The simplest way is [ByJG Migration](https://opensource.byjg.com/docs/php/migration)
+(`composer require byjg/migration`), which runs both. On a new database:
 
 ```bash
-vendor/bin/migrate up mysql://user:pass@localhost/dbname -path=vendor/byjg/wallets/db
+vendor/bin/migrate reset -c mysql://user:pass@localhost/dbname -p vendor/byjg/wallets/db
 ```
+
+`reset` drops and recreates the database; on a database created this way, apply later migrations
+with `vendor/bin/migrate up -c mysql://user:pass@localhost/dbname -p vendor/byjg/wallets/db`.
 
 ## Quick Start Example
 

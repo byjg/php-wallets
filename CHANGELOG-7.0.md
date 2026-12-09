@@ -1,8 +1,5 @@
 # Changelog - Version 7.0
 
-> **Status: in development.** This document tracks changes landing on the `7.0` branch.
-> Nothing here is released yet, and the contents may still change.
-
 ## Overview
 
 Version 7.0 upgrades the library to `byjg/micro-orm` 7.0 (and `byjg/migration` 7.0 for development),
@@ -137,6 +134,13 @@ money moves. Transfers to the same wallet are rejected with a `WalletException`.
 - **`TransactionDTO::setToTransaction()` bug**: a stray `if (!empty($this->get))` statement made
   the custom-properties loop dead code, silently dropping extended-entity properties in the
   accept/reject flows. Fixed.
+- **Reserved transactions of an extended ledger never left the pending list**:
+  `getReservedTransactions()` looked for the accept/reject row in `transaction` even when the ledger
+  is the table of an extended transaction entity (e.g. `transaction_extended`), so an accepted or
+  rejected reservation was still listed, and `overrideBalance()` counted it as pending. It now looks in
+  the ledger's own table.
+- **`WalletRepository::getByTransactionId()` read only `transaction`**: it takes the ledger table as
+  an optional second argument (default `transaction`) for an extended ledger.
 - **Overdraft (`minValue`) was never enforced**: a negative `minValue` did not allow an overdraft,
   because the `available >= 0` CHECK constraints rejected any withdraw or reserve below zero. Now the
   wallet's `available` can go down to its `minValue` (migration 00005): withdraw, reserve and
@@ -250,7 +254,7 @@ creates the `outbox` table (inert unless the outbox is enabled); migration 00005
 `available >= 0` constraints with `available >= minvalue`:
 
 ```bash
-migrate update
+vendor/bin/migrate update -c mysql://user:pass@localhost/dbname -p vendor/byjg/wallets/db
 ```
 
 Before applying, make sure no existing data violates the new unique index (each
@@ -298,9 +302,6 @@ For questions or issues with the migration:
 
 - `byjg/micro-orm` is now `^7.0`.
 - `byjg/migration` is now `^7.0`.
-
-While 7.0 is unreleased these resolve to `7.0.x-dev` from each component's
-`7.0` branch, via `minimum-stability: dev` with `prefer-stable: true`.
 
 ## Toolchain
 

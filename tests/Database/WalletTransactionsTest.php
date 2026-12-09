@@ -1092,6 +1092,37 @@ class WalletTransactionsTest extends TestCase
         $this->assertEquals($transaction, $actual);
     }
 
+    public function testReservedTransactionsExtendedTransaction(): void
+    {
+        $this->prepareObjects(walletEntity: WalletEntity::class, walletTypeEntity: WalletTypeEntity::class, transactionEntity: TransactionExtended::class);
+
+        $walletId = $this->walletService->createWallet('USDTEST', "___TESTUSER-1", 1000);
+        $accepted = $this->transactionService->reserveFundsForWithdraw(TransactionDTO::create($walletId, 100));
+        $pending = $this->transactionService->reserveFundsForWithdraw(TransactionDTO::create($walletId, 200));
+        $this->transactionService->acceptFundsById($accepted->getTransactionId());
+
+        // The accept row is in transaction_extended: only the second reservation is still pending
+        $reserved = $this->transactionService->getReservedTransactions($walletId);
+        $this->assertCount(1, $reserved);
+        $this->assertEquals($pending->getTransactionId(), $reserved[0]->getTransactionId());
+    }
+
+    public function testGetByTransactionIdExtendedTransaction(): void
+    {
+        $this->prepareObjects(walletEntity: WalletEntity::class, walletTypeEntity: WalletTypeEntity::class, transactionEntity: TransactionExtended::class);
+
+        $walletId = $this->walletService->createWallet('USDTEST', "___TESTUSER-1", 1000);
+        $transaction = $this->transactionService->addFunds(TransactionDTO::create($walletId, 400));
+
+        $walletRepo = $this->walletService->getRepository();
+        $walletResult = $walletRepo->getByTransactionId(
+            $transaction->getTransactionId(),
+            $this->transactionService->getRepository()->getMapper()->getTable()
+        );
+
+        $this->assertEquals($walletRepo->getById($walletId), $walletResult);
+    }
+
     public function testAddFundWalletNotFound(): void
     {
         $this->expectException(WalletException::class);
