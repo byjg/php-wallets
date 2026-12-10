@@ -299,16 +299,13 @@ Constructor: `new TransactionService($transactionRepo, $walletRepo, ?string $che
 
 ```bash
 # Start MySQL container
-docker run --name mysql-container --rm \
-  -e MYSQL_ROOT_PASSWORD=password \
-  -p 3306:3306 -d mysql:8.0
+docker compose up -d
 
-# Run migrations
-vendor/bin/migrate up mysql://root:password@localhost/test -path=db
-
-# Run tests
+# Run tests (they create the wallettest database from db/ themselves)
 vendor/bin/phpunit
 ```
+
+The tests connect to `mysql://root:password@127.0.0.1/wallettest`; set `MYSQL_TEST_URI` to use another server.
 
 ----
 [Open source ByJG](https://opensource.byjg.com)

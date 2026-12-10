@@ -26,8 +26,17 @@ ALTER TABLE transaction_extended
 - The extended entity's table **replaces** `transaction` as the ledger: `TransactionService`
   inserts every transaction (all base columns plus your custom ones) into it, so it must have
   all the columns of `transaction`
-- `CREATE TABLE ... LIKE` copies the columns and indexes but not the foreign keys or the
-  immutability trigger of `transaction`; add them to the new table if you need them
+- `CREATE TABLE ... LIKE` copies the columns and indexes (including the unique
+  `transactionparentid` that stops a reservation from being accepted or rejected twice), but
+  not the foreign keys or the immutability trigger of `transaction`
+- Recreate the trigger on the new table. The library never updates a ledger row: every
+  operation, an accept or a reject of reserved funds included, inserts a new row, so the
+  trigger breaks nothing and rejects an UPDATE at the database level, as it does on `transaction`:
+
+  ```sql
+  CREATE TRIGGER trg_transaction_extended_no_update BEFORE UPDATE ON transaction_extended
+  FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ledger transactions are immutable and cannot be updated';
+  ```
 :::
 
 ### 2. Create Extended Entity Class
@@ -187,23 +196,23 @@ class TransactionServiceExtended extends TransactionService
 
 ## Extending Wallet Entity
 
-The process for extending wallets is similar:
+Unlike the ledger, the wallet keeps its table: add your columns to `wallet` and map the extended
+entity to it.
 
-### 1. Create Extended Wallet Table
+### 1. Add Columns to the Wallet Table
 
 ```sql
-CREATE TABLE wallet_extended (
-    walletid INT(11) NOT NULL,
-    loyalty_points INT DEFAULT 0,
-    tier VARCHAR(20) DEFAULT 'bronze',
-    preferences JSON DEFAULT NULL,
-    PRIMARY KEY (walletid),
-    CONSTRAINT fk_wallet_extended_wallet
-        FOREIGN KEY (walletid)
-        REFERENCES wallet (walletid)
-        ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
+ALTER TABLE wallet
+    ADD loyalty_points INT DEFAULT 0,
+    ADD tier VARCHAR(20) DEFAULT 'bronze',
+    ADD preferences JSON DEFAULT NULL;
 ```
+
+:::tip Table Design
+Keep the extended wallet in `wallet`, not in a table of its own: the ledger table has a foreign
+key `walletid` to `wallet`, and `TransactionService` reads and updates the balance of `wallet`
+when it records a transaction. A wallet stored elsewhere cannot have transactions.
+:::
 
 ### 2. Create Extended Wallet Entity
 
@@ -216,7 +225,7 @@ use ByJG\MicroOrm\Attributes\FieldAttribute;
 use ByJG\MicroOrm\Attributes\TableAttribute;
 use ByJG\Wallets\Entity\WalletEntity;
 
-#[TableAttribute('wallet_extended')]
+#[TableAttribute('wallet')]
 class WalletExtended extends WalletEntity
 {
     #[FieldAttribute(fieldName: 'loyalty_points')]

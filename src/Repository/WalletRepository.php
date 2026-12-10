@@ -94,6 +94,7 @@ class WalletRepository extends BaseRepository
 
     /**
      * @param int $transactionid
+     * @param string $transactionTable The ledger table: `transaction`, or the table of an extended transaction entity
      * @return WalletEntity|null
      * @throws DatabaseException
      * @throws DbDriverNotConnected
@@ -102,12 +103,13 @@ class WalletRepository extends BaseRepository
      * @throws XmlUtilException
      * @throws \ByJG\MicroOrm\Exception\InvalidArgumentException
      */
-    public function getByTransactionId(int $transactionid): ?WalletEntity
+    public function getByTransactionId(int $transactionid, string $transactionTable = 'transaction'): ?WalletEntity
     {
+        $walletTable = $this->repository->getMapper()->getTable();
         $query = Query::getInstance()
-            ->fields(['wallet.*'])
-            ->table($this->repository->getMapper()->getTable())
-            ->join('transaction', 'transaction.walletid = wallet.walletid')
+            ->fields(["$walletTable.*"])
+            ->table($walletTable)
+            ->join($transactionTable, "$transactionTable.walletid = $walletTable.walletid")
             ->where('transactionid = :transactionid', ['transactionid' => $transactionid])
         ;
 

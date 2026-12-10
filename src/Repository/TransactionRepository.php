@@ -169,14 +169,15 @@ class TransactionRepository extends BaseRepository
      */
     public function getReservedTransactions(?int $walletId = null): array
     {
+        $table = $this->repository->getMapper()->getTable();
         $query = Query::getInstance()
             ->fields([
                 "st1.*",
                 "ac.wallettypeid",
             ])
-            ->table($this->repository->getMapper()->getTable() . " st1")
+            ->table($table . " st1")
             ->join("wallet ac", "st1.walletid = ac.walletid")
-            ->leftJoin("transaction st2", "st1.transactionid = st2.transactionparentid")
+            ->leftJoin($table . " st2", "st1.transactionid = st2.transactionparentid")
             ->where("st1.typeid in ('WB', 'DB')")
             ->where("st2.transactionid is null")
             ->orderBy(["st1.date desc"])
